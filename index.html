@@ -53,13 +53,13 @@ const ORIGINAL=`Date, Category, Amount, Note
 10/30/2026, Bucket, 60, 
 10/29/2026, Chairs, -80, 
 10/29/2026, Miscellaneous, -23, Candy
-10/29/2026, Supplies, -12, Candles
+10/29/2026, Miscellaneous, -12, Candles
 10/29/2026, Bucket, 102, 
 10/27/2026, Bucket, 33, 
 10/23/2026, Bucket, 117, 
 10/22/2026, Bucket, 85, 
 10/22/2026, Register Tabs, -46, Raf
-10/22/2026, Supplies, -10, Batteries
+10/22/2026, Miscellaneous, -10, Batteries
 10/20/2026, Bucket, 28, 
 10/19/2026, Bucket, 66, 
 10/15/2026, Bucket, 72, 
@@ -72,13 +72,13 @@ const ORIGINAL=`Date, Category, Amount, Note
 10/02/2026, Bucket, 118, 
 10/02/2026, Miscellaneous, -25, Hat for Evan
 10/01/2026, Bucket, 100, 
-10/01/2026, Supplies, -20, Soap and disinfectant
+10/01/2026, Miscellaneous, -20, Soap and disinfectant
 09/21/2026, Bucket, 72, 
 09/18/2026, Bucket, 81, 
 09/17/2026, Bucket, 56, 
 09/15/2026, Bucket, 84, 
 09/13/2026, Meetup, -45, 
-09/11/2026, Supplies, -85, Bomb pot & dealer buttons. 
+09/11/2026, Miscellaneous, -85, Bomb pot & dealer buttons. 
 09/11/2026, Bucket, 91, 
 09/10/2026, Bucket, 93, 
 09/08/2026, Bucket, 83, 
@@ -130,7 +130,7 @@ const ORIGINAL=`Date, Category, Amount, Note
 06/02/2026, Bucket, 67, 
 05/29/2026, Vacation Jess, -300, Vegas 
 05/28/2026, Vacation Jess, -300, Vegas
-05/26/2026, Supplies, -175, Superbox
+05/26/2026, Miscellaneous, -175, Superbox
 05/26/2026, Vacation Jess, -300, Vegas
 05/22/2026, Cards, -270, Paid cash to Sue
 05/22/2026, Speed Cloth, -196, Paid cash to Sue
@@ -191,7 +191,7 @@ const ORIGINAL=`Date, Category, Amount, Note
 02/02/2026, Bucket, 81, 
 01/30/2026, Bucket, 54, 
 01/29/2026, Bucket, 38, 
-01/22/2026, Supplies, -32, Sue. Candles and air freshener. 
+01/22/2026, Miscellaneous, -32, Sue. Candles and air freshener. 
 01/16/2026, Bucket, 120, 
 01/13/2026, Bucket, 116, 
 01/13/2026, Meetup, -45, 
@@ -212,15 +212,22 @@ function open_(h){$('sheet').innerHTML=h;$('ov').classList.add('on')}function cl
 function sum(rs){let i=0,o=0;rs.forEach(r=>r.amt>0?i+=r.amt:o+=r.amt);return{i,o,n:i+o}}
 function render(){const tot=data.reduce((s,r)=>s+r.amt,0);$('total').textContent=fmt(tot);$('total').className='v';
  const c={};data.filter(r=>r.amt<0).forEach(r=>c[r.cat]=(c[r.cat]||0)-r.amt);
- // Group any "Vacation X" categories under one "Vacation" row
- const isVac=n=>/^Vacation\s+\S/.test(n),vk=Object.keys(c).filter(isVac),g={};
- Object.keys(c).forEach(n=>{const key=isVac(n)?'Vacation':n;g[key]=(g[key]||0)+c[n]});
+ // Category groups: a tap-to-expand group row containing subcategories.
+ // Add a group by adding an entry: 'Group name': category => true if it belongs to that group.
+ const GROUPS={
+  'Vacation':n=>/^Vacation\s+\S/.test(n),
+  'Supplies':n=>n==='Miscellaneous'
+ };
+ const groupOf=n=>Object.keys(GROUPS).find(gn=>GROUPS[gn](n));
+ const g={},kidsOf={};
+ Object.keys(c).forEach(n=>{const gn=groupOf(n),key=gn||n;g[key]=(g[key]||0)+c[n];if(gn)(kidsOf[gn]=kidsOf[gn]||[]).push(n)});
  const cs=Object.keys(g).sort((a,b)=>g[b]-g[a]||a.localeCompare(b)),mx=g[cs[0]]||1;
  const esc=n=>n.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
  const catRow=n=>'<div class="row" onclick="showCat(\''+esc(n)+'\')"><div class="top"><span>'+n+'</span><span class="neg">'+fmt(-c[n])+'</span></div><div class="bar"><i style="width:'+(c[n]/mx*100)+'%"></i></div></div>';
- const vacRow=()=>{const kids=vk.slice().sort((a,b)=>c[b]-c[a]||a.localeCompare(b));
-  return '<div class="row" onclick="this.classList.toggle(\'open\')"><div class="top"><span>Vacation <span class="caret">›</span></span><span class="neg">'+fmt(-g['Vacation'])+'</span></div><div class="bar"><i style="width:'+(g['Vacation']/mx*100)+'%"></i></div><div class="subs">'+kids.map(n=>'<div class="line" style="cursor:pointer" onclick="event.stopPropagation();showCat(\''+esc(n)+'\')"><span>'+n.replace(/^Vacation\s+/,'')+'</span><b class="neg">'+fmt(-c[n])+'</b></div>').join('')+'</div></div>'};
- $('cats').innerHTML=cs.map(n=>n==='Vacation'&&vk.length?vacRow():catRow(n)).join('')}
+ const childLabel=(gn,n)=>gn==='Vacation'?n.replace(/^Vacation\s+/,''):n;
+ const groupRow=gn=>{const kids=kidsOf[gn].slice().sort((a,b)=>c[b]-c[a]||a.localeCompare(b));
+  return '<div class="row" onclick="this.classList.toggle(\'open\')"><div class="top"><span>'+gn+' <span class="caret">›</span></span><span class="neg">'+fmt(-g[gn])+'</span></div><div class="bar"><i style="width:'+(g[gn]/mx*100)+'%"></i></div><div class="subs">'+kids.map(n=>'<div class="line" style="cursor:pointer" onclick="event.stopPropagation();showCat(\''+esc(n)+'\')"><span>'+childLabel(gn,n)+'</span><b class="neg">'+fmt(-c[n])+'</b></div>').join('')+'</div></div>'};
+ $('cats').innerHTML=cs.map(n=>kidsOf[n]&&kidsOf[n].length?groupRow(n):catRow(n)).join('')}
 function showTotal(){const ys=[...new Set(data.map(r=>r.date.slice(0,4)))].sort().reverse();
  open_('<h3>Breakdown <span class="x" onclick="close_()">✕</span></h3>'+ys.map(y=>{const yr=data.filter(r=>r.date.startsWith(y)),s=sum(yr);
   const ms=[...new Set(yr.map(r=>r.date.slice(5,7)))].sort().reverse();
