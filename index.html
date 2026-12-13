@@ -216,7 +216,7 @@ function render(){const tot=data.reduce((s,r)=>s+r.amt,0);$('total').textContent
  // Add a group by adding an entry: 'Group name': category => true if it belongs to that group.
  const GROUPS={
   'Vacation':n=>/^Vacation\s+\S/.test(n),
-  'Supplies':n=>['Miscellaneous','Cards','Speed Cloth','Chairs'].includes(n)
+  'Expenses':n=>['Miscellaneous','Cards','Speed Cloth','Chairs'].includes(n)
  };
  const groupOf=n=>Object.keys(GROUPS).find(gn=>GROUPS[gn](n));
  const g={},kidsOf={};
