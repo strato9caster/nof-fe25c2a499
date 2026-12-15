@@ -52,7 +52,7 @@ const ORIGINAL=`Date, Category, Amount, Note
 11/02/2026, Register Tabs, -20, Rudy
 11/02/2026, Bucket, 89, 
 10/30/2026, Bucket, 60, 
-10/29/2026, Chairs, -80, 
+10/29/2026, Miscellaneous, -80, Chairs
 10/29/2026, Miscellaneous, -23, Candy
 10/29/2026, Miscellaneous, -12, Candles
 10/29/2026, Bucket, 102, 
@@ -217,7 +217,7 @@ function render(){const tot=data.reduce((s,r)=>s+r.amt,0);$('total').textContent
  // Add a group by adding an entry: 'Group name': category => true if it belongs to that group.
  const GROUPS={
   'Vacation':n=>/^Vacation\s+\S/.test(n),
-  'Expenses':n=>['Miscellaneous','Cards','Speed Cloth','Chairs'].includes(n)
+  'Expenses':n=>['Miscellaneous','Cards','Speed Cloth'].includes(n)
  };
  const groupOf=n=>Object.keys(GROUPS).find(gn=>GROUPS[gn](n));
  const g={},kidsOf={};
