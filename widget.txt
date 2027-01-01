@@ -1,0 +1,48 @@
+// Nite Owl Fund total widget for Scriptable
+const PAGE = "https://strato9caster.github.io/nof-fe25c2a499/";
+
+async function getTotal() {
+  const html = await new Request(PAGE + "?t=" + Date.now()).loadString();
+  const s = html.indexOf("ORIGINAL=`") + 10;
+  const csv = html.substring(s, html.indexOf("`", s));
+  let total = 0;
+  for (const line of csv.trim().split("\n").slice(1)) {
+    const a = parseFloat(line.split(",")[2]);
+    if (!isNaN(a)) total += a;
+  }
+  return total;
+}
+
+const w = new ListWidget();
+const g = new LinearGradient();
+g.colors = [new Color("#b3001b"), new Color("#000000")];
+g.locations = [0, 1];
+w.backgroundGradient = g;
+w.url = PAGE;
+w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
+
+const title = w.addText("🦉 NITE OWL FUND");
+title.font = Font.boldSystemFont(12);
+title.textColor = Color.white();
+w.addSpacer();
+
+try {
+  const t = await getTotal();
+  const amt = w.addText((t < 0 ? "-$" : "$") + Math.abs(Math.round(t)).toLocaleString("en-US"));
+  amt.font = Font.heavySystemFont(34);
+  amt.textColor = Color.white();
+  amt.minimumScaleFactor = 0.5;
+} catch (e) {
+  const err = w.addText("Couldn't load");
+  err.font = Font.systemFont(14);
+  err.textColor = Color.white();
+}
+
+w.addSpacer();
+const d = w.addDate(new Date());
+d.applyTimeStyle();
+d.font = Font.systemFont(10);
+d.textColor = new Color("#ffffff", 0.7);
+
+if (config.runsInWidget) Script.setWidget(w); else await w.presentSmall();
+Script.complete();
